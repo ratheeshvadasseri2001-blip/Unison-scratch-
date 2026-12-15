@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNISON — Scratch to Reveal</title>
+<style>
+  :root { --navy:#10234b; --gold:#f3b51b; --cream:#fffaf0; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:22px;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--navy);
+    background:radial-gradient(circle at 15% 15%,#fff 0,#eaf2ff 35%,#d8e5ff 100%);
+  }
+  .wrap { width:min(100%,760px); text-align:center; }
+  .card {
+    position:relative; overflow:hidden; border:4px solid var(--gold); border-radius:28px;
+    padding:clamp(20px,5vw,42px); background:var(--cream);
+    box-shadow:0 18px 45px #12254b25;
+  }
+  .college { font-size:clamp(.72rem,2.4vw,1rem); font-weight:800; letter-spacing:.08em; }
+  h1 { margin:12px 0 6px; font-size:clamp(1.7rem,7vw,3.3rem); line-height:1.05; }
+  .subtitle { margin:0 0 24px; font-size:clamp(1rem,3vw,1.25rem); }
+  .reveal {
+    min-height:190px; display:grid; place-items:center; border-radius:20px;
+    border:2px dashed #e4aa13; background:linear-gradient(135deg,#fff,#fff5cf);
+    padding:20px; margin:0 auto; position:relative;
+  }
+  .union { font-size:clamp(2.8rem,12vw,5.5rem); font-weight:950; letter-spacing:.08em; color:#10234b; text-shadow:2px 3px 0 #f3b51b; }
+  .tagline { margin:18px 0 0; font-weight:700; }
+  .scratchbox { position:absolute; inset:0; width:100%; height:100%; border-radius:18px; touch-action:none; cursor:crosshair; }
+  .hint { margin:14px 0 0; font-weight:700; }
+  .status { min-height:1.5em; margin-top:8px; color:#345; font-size:.92rem; }
+  button {
+    margin-top:16px; border:0; border-radius:999px; padding:12px 20px;
+    background:var(--navy); color:white; font-weight:800; font-size:1rem; cursor:pointer;
+  }
+  .confetti { color:#d99b00; font-size:1.25rem; letter-spacing:.3em; margin:8px 0; }
+  footer { margin-top:14px; font-size:.82rem; opacity:.75; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <div class="confetti">✦ ✧ ★ ✦ ✧</div>
+    <div class="college">NIRMALA SADAN TRAINING COLLEGE<br>FOR SPECIAL EDUCATION</div>
+    <h1>Guess Our Union Name!</h1>
+    <p class="subtitle">Scratch the silver layer and reveal the surprise ✨</p>
+    <div class="reveal" id="reveal">
+      <div>
+        <div class="union">UNISON</div>
+        <div class="tagline">Be a part of the Unison family!</div>
+      </div>
+      <canvas class="scratchbox" id="scratch" aria-label="Scratch here to reveal UNISON"></canvas>
+    </div>
+    <p class="hint" id="hint">👆 Use your finger or mouse to scratch here</p>
+    <div class="status" id="status">Scratch away the silver coating!</div>
+    <button id="reset" type="button">Reset Scratch Card</button>
+    <footer>UNISON • College Union Reveal</footer>
+  </section>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('scratch');
+  const ctx = canvas.getContext('2d', { willReadFrequently:true });
+  const status = document.getElementById('status');
+  const hint = document.getElementById('hint');
+  let drawing = false, revealed = false, last = null;
+
+  function sizeCanvas() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    paintCover();
+  }
+  function paintCover() {
+    const r = canvas.getBoundingClientRect();
+    const w = r.width, h = r.height;
+    ctx.globalCompositeOperation = 'source-over';
+    const grad = ctx.createLinearGradient(0,0,w,h);
+    grad.addColorStop(0,'#d9d9dc'); grad.addColorStop(.25,'#a8a8ad');
+    grad.addColorStop(.5,'#eeeeef'); grad.addColorStop(.75,'#b9b9be');
+    grad.addColorStop(1,'#8f9096');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,w,h);
+    // metallic brushed texture
+    for(let i=0;i<180;i++){
+      const y=Math.random()*h, x=Math.random()*w;
+      ctx.strokeStyle = i%2 ? 'rgba(255,255,255,.18)' : 'rgba(45,45,55,.08)';
+      ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.random()*45,y); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(30,39,60,.8)';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='bold 22px system-ui';
+    ctx.fillText('SCRATCH TO REVEAL',w/2,h/2);
+    ctx.font='14px system-ui'; ctx.fillText('✨ UNISON ✨',w/2,h/2+32);
+    ctx.globalCompositeOperation='destination-over';
+  }
+  function point(e) {
+    const r=canvas.getBoundingClientRect();
+    return {x:e.clientX-r.left,y:e.clientY-r.top};
+  }
+  function scratchAt(p) {
+    ctx.globalCompositeOperation='destination-out';
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=42;
+    if(last){ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();}
+    ctx.beginPath();ctx.arc(p.x,p.y,21,0,Math.PI*2);ctx.fill();
+    last=p;
+  }
+  function checkReveal() {
+    if(revealed) return;
+    const w=canvas.width,h=canvas.height;
+    const data=ctx.getImageData(0,0,w,h).data;
+    let cleared=0;
+    // Sample every 16 pixels to keep it lightweight
+    for(let i=3;i<data.length;i+=64) if(data[i]===0) cleared++;
+    const total=Math.ceil(data.length/64);
+    if(cleared/total > .42) {
+      revealed=true;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      canvas.style.pointerEvents='none';
+      status.textContent='🎉 Congratulations! Our college union is UNISON!';
+      hint.textContent='UNISON — Be a part of the Unison family!';
+    }
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(revealed)return; drawing=true; last=null; canvas.setPointerCapture(e.pointerId);
+    scratchAt(point(e)); e.preventDefault();
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drawing||revealed)return; scratchAt(point(e)); e.preventDefault();
+  });
+  function end(){ if(!drawing)return; drawing=false; last=null; checkReveal(); }
+  canvas.addEventListener('pointerup',end);
+  canvas.addEventListener('pointercancel',end);
+  document.getElementById('reset').addEventListener('click',()=>{
+    revealed=false; drawing=false; last=null; canvas.style.pointerEvents='auto';
+    status.textContent='Scratch away the silver coating!';
+    hint.textContent='👆 Use your finger or mouse to scratch here';
+    sizeCanvas();
+  });
+  window.addEventListener('resize',sizeCanvas);
+  sizeCanvas();
+})();
+</script>
+</body>
+</html>
